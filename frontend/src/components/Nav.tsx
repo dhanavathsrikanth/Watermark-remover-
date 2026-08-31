@@ -12,6 +12,8 @@ const links = [
   { href: "/pricing", label: "Pricing" },
   { href: "/about", label: "About" },
   { href: "/dashboard", label: "Analytics" },
+  { href: "/developers", label: "API" },
+  { href: "/org", label: "Team" },
 ];
 
 export default function Nav() {

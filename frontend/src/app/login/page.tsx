@@ -4,6 +4,7 @@ import { useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "@/lib/auth";
+import { validateAccountEmail } from "@/lib/emailValidation";
 
 function LoginForm() {
   const { login, signup, user } = useAuth();
@@ -26,6 +27,11 @@ function LoginForm() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
+    const emailErr = validateAccountEmail(email);
+    if (emailErr) {
+      setError(emailErr);
+      return;
+    }
     setLoading(true);
     try {
       if (mode === "login") await login(email, password);

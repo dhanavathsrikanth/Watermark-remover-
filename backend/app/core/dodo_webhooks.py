@@ -24,6 +24,7 @@ from typing import Any, Dict, Optional, Tuple
 logger = logging.getLogger("sanstrace.dodo")
 
 from app.core.entitlements import set_plan
+from app.core.api_auth import set_org_plan
 
 # Reject timestamps older/newer than this (seconds) to limit replay attacks
 DEFAULT_TOLERANCE_SECONDS = 300  # 5 minutes
@@ -194,6 +195,30 @@ def handle_dodo_event(payload: Dict[str, Any]) -> Dict[str, Any]:
             subscription_id=subscription_id,
         )
         summary["actions"].append("activate_pro")
+
+        # Team / Business product: metadata.org_id or product name
+        meta = data.get("metadata") if isinstance(data.get("metadata"), dict) else {}
+        product = (
+            (data.get("product_id") or "")
+            or (meta.get("product") or "")
+            or str(data.get("product_cart") or "")
+        ).lower()
+        org_id = meta.get("org_id") or meta.get("organization_id")
+        team_plan = meta.get("plan")  # team | business
+        if not team_plan:
+            if "business" in product:
+                team_plan = "business"
+            elif "team" in product or org_id:
+                team_plan = "team"
+        if team_plan in ("team", "business") or org_id:
+            set_org_plan(
+                plan=team_plan or "team",
+                org_id=org_id,
+                dodo_customer_id=str(customer_id) if customer_id else None,
+                subscription_id=str(subscription_id) if subscription_id else None,
+                email=customer_email,
+            )
+            summary["actions"].append(f"activate_org_{team_plan or 'team'}")
         summary["customer_email"] = customer_email
         summary["customer_id"] = customer_id
         summary["subscription_id"] = subscription_id

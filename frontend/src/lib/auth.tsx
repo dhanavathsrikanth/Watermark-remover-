@@ -1,5 +1,6 @@
 "use client";
 
+import { validateAccountEmail } from "@/lib/emailValidation";
 import { createContext, useContext, useEffect, useState, ReactNode } from "react";
 
 export type Plan = "free" | "pro";
@@ -43,6 +44,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const login = async (email: string, _password: string) => {
+    const err = validateAccountEmail(email);
+    if (err) throw new Error(err);
     // Stub: replace with Supabase / real auth
     await new Promise((r) => setTimeout(r, 600));
     const u: User = {

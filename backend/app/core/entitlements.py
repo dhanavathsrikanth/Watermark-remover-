@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Optional, Dict, Any, Tuple
 
 from app.core.supabase_client import get_supabase, is_supabase_enabled
+from app.core.email_validation import validate_email_for_account
 
 _LOCK = threading.Lock()
 _STORE_PATH = Path(os.getenv("SANSTRACE_PLAN_STORE", "/tmp/sanstrace_plans.json"))
@@ -80,7 +81,13 @@ def set_plan(
 ) -> None:
     if plan not in PLANS:
         plan = "free"
-    email_key = (email or "").strip().lower() or None
+    email_key = None
+    if email and str(email).strip():
+        try:
+            email_key = validate_email_for_account(email)
+        except ValueError:
+            # Do not upgrade plans for disposable emails
+            return
     now = datetime.now(timezone.utc).isoformat()
 
     sb = get_supabase()
